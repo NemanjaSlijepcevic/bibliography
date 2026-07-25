@@ -35,6 +35,11 @@ ALLOWED_HOSTS = [
     DEFAULT_DOMAIN
 ]
 
+INTERNAL_HOSTS = getenv('INTERNAL_HOSTS', '')
+if INTERNAL_HOSTS:
+    ALLOWED_HOSTS += [host.strip() for host in INTERNAL_HOSTS.split(',') if host.strip()]
+
+
 CSRF_TRUSTED_ORIGINS = [
     f"https://{DEFAULT_DOMAIN}",
 ]
