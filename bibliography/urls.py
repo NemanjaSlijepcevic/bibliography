@@ -17,13 +17,21 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 from django.views.generic.base import RedirectView
+from django.http import HttpResponse
 import bibliography.settings
+
+def healthcheck(request):
+    return HttpResponse("ok", content_type="text/plain")
+
+
 
 urlpatterns = [
     path('', RedirectView.as_view(pattern_name='users:user-login')),
     path('admin/', admin.site.urls),
     path('book/', include('tables.urls')),
     path('users/', include('core.urls')),
+    path('healthz/', healthcheck, name='healthz'),
+
 ]
 
 # add debug toolbar in urlpatterns
