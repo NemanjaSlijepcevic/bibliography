@@ -20,6 +20,7 @@ from .models import (
     Place,
     Year
 )
+from .search import fold
 from dal import autocomplete
 from .utils import user_in_group
 
@@ -38,7 +39,14 @@ class ModelAutocomplete(autocomplete.Select2QuerySetView):
         qs = self.model.objects.all()
 
         if self.q:
-            qs = qs.filter(name__istartswith=self.q)
+            # Same normalisation as the catalogue search, so typing an author
+            # in Latin or in lower-case Cyrillic finds them. Year has no
+            # normalised copy - it stores an integer - so it keeps the plain
+            # lookup, which is fine for digits.
+            if hasattr(self.model, "search_key"):
+                qs = qs.filter(search_key__startswith=fold(self.q))
+            else:
+                qs = qs.filter(name__istartswith=self.q)
         return qs
 
 
@@ -115,13 +123,22 @@ class BookListView(ListView):
         search_text = self.request.GET.get("search-field", "").strip()
 
         if search_text:
-            queryset = queryset.filter(
-                Q(title__icontains=search_text) |
-                Q(author__name__icontains=search_text) |
-                Q(publisher__name__icontains=search_text) |
-                Q(category__name__icontains=search_text) |
-                Q(year__name__icontains=search_text)
-            ).distinct()
+            # Match on the normalised copies rather than the stored text: the
+            # query and the records meet in one canonical form, which is what
+            # makes a Cyrillic search case-insensitive, lets a Latin query find
+            # Cyrillic records, and treats њ and н+ј as the same thing.
+            # tables/search.py explains the reduction.
+            key = fold(search_text)
+            if key:
+                queryset = queryset.filter(
+                    Q(search_key__contains=key) |
+                    Q(author__search_key__contains=key) |
+                    Q(publisher__search_key__contains=key) |
+                    Q(category__search_key__contains=key) |
+                    Q(place__search_key__contains=key) |
+                    # Years are digits, which need no folding.
+                    Q(year__name__icontains=search_text)
+                ).distinct()
 
         categories = self.request.GET.getlist("categories")
 
@@ -134,13 +151,16 @@ class BookListView(ListView):
 
         sort_column = self.request.GET.get("sort", "id")
         order = self.request.GET.get("order", "asc")
+        # Sort on the collation keys, not the stored text. SQLite orders by
+        # code point, which puts the six letters Serbian adds to the Cyrillic
+        # alphabet ahead of А. See sort_key() in tables/search.py.
         sort_mapping = {
-            "author": "author__name",
-            "title": "title",
-            "publisher": "publisher__name",
-            "place": "place__name",
+            "author": "author__sort_key",
+            "title": "sort_key",
+            "publisher": "publisher__sort_key",
+            "place": "place__sort_key",
             "year": "year",
-            "category": "category__name"
+            "category": "category__sort_key"
         }
 
         if sort_column in sort_mapping:
