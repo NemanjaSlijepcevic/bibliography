@@ -40,6 +40,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Expose the port the app runs on
 EXPOSE 8000
 
-# Collecting on start makes the container self-healing.
-CMD python manage.py collectstatic --noinput && \
+CMD python manage.py migrate --noinput && \
+    python manage.py collectstatic --noinput && \
     gunicorn --bind 0.0.0.0:8000 --workers 3 bibliography.wsgi:application
