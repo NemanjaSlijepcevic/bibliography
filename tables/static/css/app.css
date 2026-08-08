@@ -3,8 +3,10 @@
     border-top: 1px solid var(--rule-strong);
 }
 
+/* Same !important reasoning as the spinner: the container carries Bootstrap
+ * display utilities that would otherwise keep it visible while loading. */
 #book-table.loading {
-    display: none;
+    display: none !important;
 }
 
 table.kg-index {
