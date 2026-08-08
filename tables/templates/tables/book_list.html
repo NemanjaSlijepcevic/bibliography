@@ -9,7 +9,7 @@
         <form id="book-search-form" method="post" data-url="{% url 'books:book-list' %}">
             {% csrf_token %}
             <label for="search-field" class="form-label h4">{% trans "Search" %}</label>
-            <input class="form-control mt-2" type="text" name="search-field" id="search-field" placeholder="{% trans 'Search books' %}" aria-label="default input example"/>
+            <input class="form-control mt-2" type="text" name="search-field" id="search-field" placeholder="{% trans 'Search books' %}" aria-label="{% trans 'Search books' %}"/>
             <button id="search-field-btn" type="submit" style="display: none;">{% trans "Check" %}</button>
         </form>
     </div>
@@ -43,7 +43,7 @@
 
 <div id="loading-spinner" class="d-flex justify-content-center" style="display: none;">
     <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Loading...
+        <span class="visually-hidden">{% trans "Loading" %}</span>
     </div>
 </div>
 
@@ -61,7 +61,7 @@
                 <th scope="col" data-sort="tag">{% trans "Category" %}</th>
             </tr>
         </thead>
-        <tbody id="book-table-body">
+        <tbody id="book-table-body" data-empty-text="{% trans 'No books found' %}">
         </tbody>
     </table>
 </div>

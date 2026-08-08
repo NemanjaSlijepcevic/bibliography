@@ -115,7 +115,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     <td>${book.categories.join(", ")}</td>
                 </tr>
             `).join('')
-            : `<tr><td colspan="7">No books found</td></tr>`;
+            : `<tr><td colspan="7">${resultContainer.dataset.emptyText || ""}</td></tr>`;
     }
     
     fetchAndRenderBooks();

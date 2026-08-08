@@ -185,7 +185,7 @@ msgid "Logout"
 msgstr "Одјава"
 
 #: .\tables\templates\partials\navbar.html:45
-msgid "Greatest list of books relevat for Gacko"
+msgid "Greatest list of books relevant for Gacko"
 msgstr "Највећа колекција књига везаних за Гацко"
 
 #: .\tables\templates\partials\pagination.html:9
@@ -223,6 +223,30 @@ msgstr "Књига је успешно обрисана."
 #: .\tables\views.py:98
 msgid "Book not found"
 msgstr "Књига није нађена."
+
+#: tables/templates/partials/navbar.html:7
+msgid "Toggle navigation"
+msgstr "Прикажи навигацију"
+
+#: tables/templates/tables/*_form.html, core/templates/auth/user_form.html
+msgid "Close"
+msgstr "Затвори"
+
+#: tables/templates/tables/*_list.html
+msgid "Loading"
+msgstr "Учитавање"
+
+#: tables/templates/tables/*_form.html, core/templates/auth/user_form.html
+msgid "Deleting failed. Please try again."
+msgstr "Брисање није успело. Покушајте поново."
+
+#: tables/templates/partials/pagination.html:3
+msgid "Page navigation"
+msgstr "Навигација страницама"
+
+#: tables/templates/tables/book_list.html
+msgid "No books found"
+msgstr "Нема пронађених књига"
 
 #~ msgid "Authors"
 #~ msgstr "Аутори"
