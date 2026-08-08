@@ -32,8 +32,7 @@ WORKDIR /app
 # Copy the rest of the application files
 COPY . .
 
-RUN python manage.py collectstatic --noinput && \
-    python manage.py compilemessages
+RUN python manage.py compilemessages
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 
@@ -41,5 +40,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # Expose the port the app runs on
 EXPOSE 8000
 
-# Start the application
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "3", "bibliography.wsgi:application"]
+# Collecting on start makes the container self-healing.
+CMD python manage.py collectstatic --noinput && \
+    gunicorn --bind 0.0.0.0:8000 --workers 3 bibliography.wsgi:application

@@ -106,16 +106,18 @@ document.addEventListener("DOMContentLoaded", function () {
             ? books.map((book, index) => 
                 `
                 <tr>
-                    <td>${index + 1}</td>
-                    <td>${book.authors.join(", ")}</td>
-                    <td>${can_edit ? `<a href="${book.detail_url}">${book.title}</a>` : book.title}</td>
-                    <td>${book.publisher}</td>
-                    <td>${book.place}</td>
-                    <td>${book.year}</td>
-                    <td>${book.categories.join(", ")}</td>
+                    <td class="kg-num">${index + 1}</td>
+                    <td class="kg-author">${book.authors.join(", ")}</td>
+                    <td class="kg-title">${can_edit ? `<a href="${book.detail_url}">${book.title}</a>` : book.title}</td>
+                    <td class="kg-meta">${book.publisher}</td>
+                    <td class="kg-meta">${book.place}</td>
+                    <td class="kg-year">${book.year}</td>
+                    <td class="kg-meta">${book.categories.length
+                        ? `<div class="kg-tags">${book.categories.map(c => `<span class="kg-tag">${c}</span>`).join("")}</div>`
+                        : ""}</td>
                 </tr>
             `).join('')
-            : `<tr><td colspan="7">${resultContainer.dataset.emptyText || ""}</td></tr>`;
+            : `<tr><td colspan="7" class="kg-empty">${resultContainer.dataset.emptyText || ""}</td></tr>`;
     }
     
     fetchAndRenderBooks();
