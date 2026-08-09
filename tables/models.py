@@ -6,15 +6,6 @@ from .search import fold, sort_key
 
 
 class SearchKeyMixin(models.Model):
-    """Keeps a normalised copy of the model's own display text.
-
-    SQLite folds case for ASCII only, so a Cyrillic query was case-sensitive,
-    and a Latin query could never match a Cyrillic record. Searching a folded
-    copy instead of the original sidesteps both. See tables/search.py.
-
-    The field is derived, never entered: it is rewritten on every save, so it
-    cannot drift from the value it mirrors.
-    """
 
     search_key = models.CharField(max_length=200, blank=True, default="", editable=False)
     sort_key = models.CharField(max_length=200, blank=True, default="", editable=False,
@@ -97,7 +88,7 @@ class Book(SearchKeyMixin):
     edited_by = models.ForeignKey(User, on_delete=models.SET_NULL, default=1, blank=True, null=True, related_name='book_edited')   # noqa: E501
 
     class Meta:
-        ordering = ('author__sort_key', 'sort_key')
+        ordering = ('sort_key',)
 
     def __str__(self):
         author_names = ', '.join([author.name for author in self.author.all()][:3])
