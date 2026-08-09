@@ -5,6 +5,16 @@ from datetime import date
 from dal import autocomplete
 
 
+class CategoryCheckboxes(forms.CheckboxSelectMultiple):
+
+    def create_option(self, name, value, label, selected, index, **kwargs):
+        option = super().create_option(
+            name, value, label, selected, index, **kwargs
+        )
+        option['attrs']['class'] = 'form-check-input'
+        return option
+
+
 class BookForm(forms.ModelForm):
 
     class Meta:
@@ -21,6 +31,7 @@ class BookForm(forms.ModelForm):
         widgets = {
             'title': forms.TextInput(
                 attrs={
+                    'class': 'form-control',
                     'placeholder': _('Enter the book title...')
                 },
             ),
@@ -28,28 +39,32 @@ class BookForm(forms.ModelForm):
             'author': autocomplete.ModelSelect2Multiple(
                 url='books:author-autocomplete',
                 attrs={
+                    'class': 'form-select',
                     'data-placeholder': _('Write names of book authors...')
                 },
             ),
             'place': autocomplete.ModelSelect2(
                 url='books:place-autocomplete',
                 attrs={
+                    'class': 'form-select',
                     'data-placeholder': _('Write the place of book publication...')
                 },
             ),
             'publisher': autocomplete.ModelSelect2(
                 url='books:publisher-autocomplete',
                 attrs={
+                    'class': 'form-select',
                     'data-placeholder': _('Write a name of the book publisher...')
                 },
             ),
             'year': autocomplete.ModelSelect2(
                 url='books:year-autocomplete',
                 attrs={
+                    'class': 'form-select',
                     'data-placeholder': _('Write the publication year ...')
                 },
             ),
-            'category': forms.CheckboxSelectMultiple(),
+            'category': CategoryCheckboxes(),
         }
 
         labels = {

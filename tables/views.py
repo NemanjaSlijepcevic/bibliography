@@ -1,5 +1,5 @@
 from django.urls import reverse_lazy
-from django.db.models import Q, Prefetch
+from django.db.models import F, Min, Q, Prefetch
 from django.http import JsonResponse, HttpRequest, HttpResponse
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.core.paginator import Paginator
@@ -39,10 +39,6 @@ class ModelAutocomplete(autocomplete.Select2QuerySetView):
         qs = self.model.objects.all()
 
         if self.q:
-            # Same normalisation as the catalogue search, so typing an author
-            # in Latin or in lower-case Cyrillic finds them. Year has no
-            # normalised copy - it stores an integer - so it keeps the plain
-            # lookup, which is fine for digits.
             if hasattr(self.model, "search_key"):
                 qs = qs.filter(search_key__startswith=fold(self.q))
             else:
@@ -123,11 +119,6 @@ class BookListView(ListView):
         search_text = self.request.GET.get("search-field", "").strip()
 
         if search_text:
-            # Match on the normalised copies rather than the stored text: the
-            # query and the records meet in one canonical form, which is what
-            # makes a Cyrillic search case-insensitive, lets a Latin query find
-            # Cyrillic records, and treats њ and н+ј as the same thing.
-            # tables/search.py explains the reduction.
             key = fold(search_text)
             if key:
                 queryset = queryset.filter(
@@ -151,23 +142,25 @@ class BookListView(ListView):
 
         sort_column = self.request.GET.get("sort", "id")
         order = self.request.GET.get("order", "asc")
-        # Sort on the collation keys, not the stored text. SQLite orders by
-        # code point, which puts the six letters Serbian adds to the Cyrillic
-        # alphabet ahead of А. See sort_key() in tables/search.py.
+        queryset = queryset.annotate(
+            author_sort=Min('author__sort_key'),
+            category_sort=Min('category__sort_key'),
+        )
         sort_mapping = {
-            "author": "author__sort_key",
+            "author": "author_sort",
             "title": "sort_key",
             "publisher": "publisher__sort_key",
             "place": "place__sort_key",
             "year": "year",
-            "category": "category__sort_key"
+            "category": "category_sort"
         }
 
         if sort_column in sort_mapping:
-            sort_field = sort_mapping[sort_column]
+            sort_field = F(sort_mapping[sort_column])
             if order == "desc":
-                sort_field = f"-{sort_field}"
-            queryset = queryset.order_by(sort_field)
+                queryset = queryset.order_by(sort_field.desc(nulls_last=True))
+            else:
+                queryset = queryset.order_by(sort_field.asc(nulls_last=True))
 
         queryset = queryset.prefetch_related(
             Prefetch('author', queryset=Author.objects.only('name')),
