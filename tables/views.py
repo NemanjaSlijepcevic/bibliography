@@ -114,6 +114,17 @@ class BookListView(ListView):
     model = Book
     paginate_by = 25
 
+    #: data-sort value of a column header -> field it orders by
+    SORT_FIELDS = {
+        "id": "pk",
+        "author": "author_sort",
+        "title": "sort_key",
+        "publisher": "publisher__sort_key",
+        "place": "place__sort_key",
+        "year": "year__name",
+        "category": "category_sort",
+    }
+
     def get_queryset(self):
         queryset = Book.objects.all()
         search_text = self.request.GET.get("search-field", "").strip()
@@ -146,21 +157,13 @@ class BookListView(ListView):
             author_sort=Min('author__sort_key'),
             category_sort=Min('category__sort_key'),
         )
-        sort_mapping = {
-            "author": "author_sort",
-            "title": "sort_key",
-            "publisher": "publisher__sort_key",
-            "place": "place__sort_key",
-            "year": "year",
-            "category": "category_sort"
-        }
-
-        if sort_column in sort_mapping:
-            sort_field = F(sort_mapping[sort_column])
-            if order == "desc":
-                queryset = queryset.order_by(sort_field.desc(nulls_last=True))
-            else:
-                queryset = queryset.order_by(sort_field.asc(nulls_last=True))
+        sort_field = F(self.SORT_FIELDS.get(sort_column, "pk"))
+        if order == "desc":
+            ordering = sort_field.desc(nulls_last=True)
+        else:
+            ordering = sort_field.asc(nulls_last=True)
+        # pk settles ties, so a book cannot repeat or vanish between pages.
+        queryset = queryset.order_by(ordering, "pk")
 
         queryset = queryset.prefetch_related(
             Prefetch('author', queryset=Author.objects.only('name')),
@@ -177,12 +180,14 @@ class BookListView(ListView):
             if paginate_by == "all":
                 page_obj = books
                 total_pages = 1
+                start_index = 1
             else:
                 paginate_by = int(paginate_by)
                 paginator = Paginator(books, paginate_by)
                 page_number = request.GET.get("page", 1)
                 page_obj = paginator.get_page(page_number)
                 total_pages = paginator.num_pages
+                start_index = page_obj.start_index()
 
             data = [
                 {
@@ -203,7 +208,8 @@ class BookListView(ListView):
                 "can_edit": self.request.user.is_superuser or self.request.user.groups.filter(name="Edit").exists(),  # noqa: E501
                 "has_next": getattr(page_obj, "has_next", lambda: False)(),
                 "current_page": getattr(page_obj, "number", 1),
-                "total_pages": total_pages
+                "total_pages": total_pages,
+                "start_index": start_index
             }, safe=False)
         return super().get(request, *args, **kwargs)
 
