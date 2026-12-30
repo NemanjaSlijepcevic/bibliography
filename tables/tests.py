@@ -5,12 +5,16 @@ visitor types. These cover the three things that were broken, and the rules
 that keep them working.
 """
 
+import re
+
 from django.contrib.auth.models import User
 from django.db.models import Q
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from django.urls import reverse
 
 from .models import Author, Book, Category, Place, Publisher, Year
 from .search import AZBUKA, fold, sort_key
+from .views import BookListView
 
 
 class FoldTests(TestCase):
@@ -187,3 +191,60 @@ class CollationTests(TestCase):
         author.save()
         author.refresh_from_db()
         self.assertEqual(author.sort_key, sort_key("Аврамовић"))
+
+
+class BookListTests(TestCase):
+    """The JSON the table is filled from: sorting and row numbering."""
+
+    @classmethod
+    def setUpTestData(cls):
+        user = User.objects.create_user("t")
+        # Years are created newest first, so ordering by their id would be wrong.
+        for title, year, category in (
+            ("Прва", 2017, "Роман"),
+            ("Друга", 1990, "Биографија"),
+            ("Трећа", 2003, "Поезија"),
+        ):
+            book = Book.objects.create(
+                title=title, year=Year.objects.create(name=year),
+                created_by=user, edited_by=user,
+            )
+            book.category.add(Category.objects.create(name=category))
+
+    def fetch(self, **params):
+        return self.client.get(
+            reverse("books:book-list"), params,
+            headers={"X-Requested-With": "XMLHttpRequest"},
+        ).json()
+
+    def titles(self, **params):
+        return [b["title"] for b in self.fetch(paginate_by="all", **params)["books"]]
+
+    # Plain storage: the page must render without collectstatic having run.
+    @override_settings(STORAGES={"staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}})
+    def test_every_sortable_header_is_known_to_the_view(self):
+        html = self.client.get(reverse("books:book-list")).content.decode()
+        headers = re.findall(r'data-sort="(\w+)"', html)
+        self.assertEqual(len(headers), 7)
+        for column in headers:
+            self.assertIn(column, BookListView.SORT_FIELDS)
+
+    def test_sorts_by_category(self):
+        self.assertEqual(self.titles(sort="category", order="asc"), ["Друга", "Трећа", "Прва"])
+        self.assertEqual(self.titles(sort="category", order="desc"), ["Прва", "Трећа", "Друга"])
+
+    def test_sorts_by_the_year_itself(self):
+        self.assertEqual(self.titles(sort="year", order="asc"), ["Друга", "Трећа", "Прва"])
+
+    def test_default_order_is_order_of_entry(self):
+        self.assertEqual(self.titles(), ["Прва", "Друга", "Трећа"])
+
+    def test_numbering_continues_across_pages(self):
+        self.assertEqual(self.fetch(paginate_by=2, page=1)["start_index"], 1)
+        self.assertEqual(self.fetch(paginate_by=2, page=2)["start_index"], 3)
+        self.assertEqual(self.fetch(paginate_by="all")["start_index"], 1)
+
+    def test_empty_result(self):
+        data = self.fetch(paginate_by=25, **{"search-field": "zzzzz"})
+        self.assertEqual(data["books"], [])

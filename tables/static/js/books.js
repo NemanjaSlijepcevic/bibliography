@@ -2,6 +2,7 @@ import { updatePagination } from "./pagination.js";
 
 document.addEventListener("DOMContentLoaded", function () {
     let currentSort = { column: null, order: "asc" };
+    let activeRequest = null;
     const form = document.getElementById('book-search-form');
     const categoryForm = document.getElementById("category-filter-form");
     const paginationContainer = document.getElementById("pagination-container");
@@ -50,6 +51,11 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     function fetchAndRenderBooks(page = 1) {
+        // Only the newest request may fill the table: a slow older answer would
+        // otherwise overwrite it with the wrong page size or search result.
+        if (activeRequest) { activeRequest.abort(); }
+        const request = new AbortController();
+        activeRequest = request;
         showSpinner();
     
         const params = new URLSearchParams();
@@ -70,11 +76,12 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         fetch(window.location.pathname + "?" + params.toString(), {
-            headers: { "X-Requested-With": "XMLHttpRequest" }
+            headers: { "X-Requested-With": "XMLHttpRequest" },
+            signal: request.signal
         })
         .then(response => response.json())
         .then(data => {
-            updateTable(data.books, data.can_edit);
+            updateTable(data.books, data.can_edit, data.start_index);
             updatePagination(
                 document.getElementById("pagination-container"),
                 data.has_next,
@@ -82,8 +89,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 data.total_pages
             );
         })
-        .catch(error => console.error("Error fetching books:", error))
-        .finally(() => hideSpinner());
+        .catch(error => {
+            if (error.name !== "AbortError") { console.error("Error fetching books:", error); }
+        })
+        .finally(() => {
+            if (activeRequest === request) { hideSpinner(); }
+        });
     }
 
     function getSelectedCategories() {
@@ -101,12 +112,12 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("book-table").classList.remove("loading");
     }
 
-    function updateTable(books, can_edit) {
+    function updateTable(books, can_edit, start_index) {
         resultContainer.innerHTML = books.length
             ? books.map((book, index) => 
                 `
                 <tr>
-                    <td class="kg-num">${index + 1}</td>
+                    <td class="kg-num">${start_index + index}</td>
                     <td class="kg-author">${book.authors.join(", ")}</td>
                     <td class="kg-title">${can_edit ? `<a href="${book.detail_url}">${book.title}</a>` : book.title}</td>
                     <td class="kg-meta">${book.publisher}</td>

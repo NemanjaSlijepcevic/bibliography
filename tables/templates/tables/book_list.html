@@ -58,7 +58,7 @@
                 <th scope="col" data-sort="publisher">{% trans "Publisher" %}</th>
                 <th scope="col" data-sort="place">{% trans "Place" %}</th>
                 <th scope="col" data-sort="year">{% trans "Year" %}</th>
-                <th scope="col" data-sort="tag">{% trans "Category" %}</th>
+                <th scope="col" data-sort="category">{% trans "Category" %}</th>
             </tr>
         </thead>
         <tbody id="book-table-body" data-empty-text="{% trans 'No books found' %}">
@@ -82,7 +82,10 @@
         var last = 0;
 
         function sendHeight() {
-            var height = document.documentElement.scrollHeight;
+            // Measure the content, not documentElement.scrollHeight: that is
+            // never less than the frame itself, so the frame could grow but
+            // not shrink again after "all" was replaced by a shorter list.
+            var height = Math.ceil(document.body.getBoundingClientRect().height);
             if (height === last) { return; }
             last = height;
             window.parent.postMessage({ frameHeight: height }, target);
